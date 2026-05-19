@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMS Lab Status</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #e3f2fd;
+    --bg-grad-1: #e3f2fd;
+    --bg-grad-2: #bbdefb;
+    --bg-grad-3: #d1ecf9;
+    --surface: rgba(255, 255, 255, 0.65);
+    --surface-strong: rgba(255, 255, 255, 0.85);
+    --surface2: rgba(227, 242, 253, 0.6);
+    --border: rgba(144, 202, 249, 0.45);
+    --border-strong: rgba(100, 181, 246, 0.6);
+    --text: #0d3b66;
+    --text-muted: #5b7a99;
+    --primary: #0288d1;
+    --primary-strong: #0277bd;
+    --primary-glow: rgba(2, 136, 209, 0.18);
+    --success: #00897b;
+    --success-bg: rgba(0, 137, 123, 0.14);
+    --error: #d32f2f;
+    --error-bg: rgba(211, 47, 47, 0.12);
+    --warn: #f57c00;
+    --warn-bg: rgba(245, 124, 0, 0.14);
+    --accent: #039be5;
+    --purple: #7e57c2;
+    --orange: #fb8c00;
+    --pink: #ec407a;
+    --cyan: #00acc1;
+    --glass-blur: 14px;
+    --glass-shadow: 0 8px 32px rgba(2, 119, 189, 0.10), 0 2px 8px rgba(2, 119, 189, 0.06);
+    --glass-shadow-strong: 0 12px 40px rgba(2, 119, 189, 0.18), 0 4px 12px rgba(2, 119, 189, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bbdefb 45%, #e1f5fe 100%);
+    background-attachment: fixed;
+  }
+  body {
+    font-family: 'Sarabun', sans-serif;
+    color: var(--text);
+    min-height: 100vh; font-size: 17px; line-height: 1.6;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(129, 212, 250, 0.45), transparent 38%),
+      radial-gradient(circle at 88% 12%, rgba(178, 235, 242, 0.5), transparent 42%),
+      radial-gradient(circle at 50% 95%, rgba(179, 229, 252, 0.45), transparent 45%);
+  }
+
+  /* Header */
+  .header {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 16px rgba(2, 119, 189, 0.08);
+    padding: 0 20px; display: flex; align-items: center; gap: 14px;
+    height: 60px; position: sticky; top: 0; z-index: 100;
+  }
+  .logo-shield {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #4fc3f7, #0288d1);
+    border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-size: 21px; color: #fff;
+    box-shadow: 0 4px 12px rgba(2, 136, 209, 0.35);
+  }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; color: var(--text); }
+  .header h1 span { color: var(--primary); }
+  .header-spacer { flex: 1; }
+  .home-link {
+    font-size: 15px; color: var(--text); text-decoration: none;
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: rgba(255,255,255,0.5);
+    backdrop-filter: blur(6px);
+    transition: all .15s;
+  }
+  .home-link:hover { background: rgba(255,255,255,0.8); border-color: var(--primary); color: var(--primary); }
+  .conn-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 14px; padding: 4px 12px; border-radius: 12px;
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border); color: var(--text);
+  }
+  .conn-badge .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--error);
+    box-shadow: 0 0 6px var(--error);
+  }
+  .conn-badge.connected { background: var(--success-bg); border-color: rgba(0,137,123,.4); color: var(--success); }
+  .conn-badge.connected .dot { background: var(--success); box-shadow: 0 0 6px var(--success); }
+
+  /* Settings icon */
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.55); color: var(--primary);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .15s;
+    backdrop-filter: blur(8px);
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.9); border-color: var(--primary); transform: rotate(20deg); }
+  .icon-btn svg { width: 20px; height: 20px; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(13, 59, 102, 0.32);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.6);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(2, 119, 189, 0.25);
+    width: 100%; max-width: 460px;
+    padding: 22px;
+    animation: modalIn .2s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-head {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  }
+  .modal-head h2 { font-size: 18px; font-weight: 700; color: var(--text); flex: 1; }
+  .modal-head .close-x {
+    width: 28px; height: 28px; border-radius: 8px; border: none;
+    background: rgba(255,255,255,0.6); color: var(--text-muted);
+    cursor: pointer; font-size: 18px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .modal-head .close-x:hover { background: var(--error-bg); color: var(--error); }
+  .modal label.field-label {
+    display: block; font-size: 14px; font-weight: 600; color: var(--text);
+    margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .modal input.field-input {
+    width: 100%; background: rgba(255,255,255,0.85);
+    border: 1px solid var(--border); color: var(--text);
+    padding: 10px 14px; border-radius: 10px; font-size: 15px;
+    font-family: 'JetBrains Mono', monospace;
+    transition: all .15s;
+  }
+  .modal input.field-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-glow); background: #fff; }
+  .modal-hint {
+    font-size: 14px; color: var(--text-muted); margin-top: 8px;
+    line-height: 1.5;
+  }
+  .modal-current {
+    margin: 12px 0;
+    padding: 12px 14px; border-radius: 10px;
+    background: var(--success-bg);
+    border: 1px solid rgba(0,137,123,0.3);
+    display: none;
+  }
+  .modal-current.show { display: block; }
+  .modal-current .label { font-size: 14px; color: var(--text-muted); font-weight: 600; }
+  .modal-current .value { font-size: 15px; color: var(--success); font-weight: 700; margin-top: 2px; }
+  .modal-actions {
+    display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  /* Layout */
+  .container { padding: 16px 20px; max-width: 1500px; margin: 0 auto; }
+
+  /* Glass panel base */
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--glass-shadow);
+  }
+
+  /* Session bar */
+  .session-bar {
+    background: var(--surface);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--glass-shadow);
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .session-bar label {
+    font-size: 14px; font-weight: 700; color: var(--text);
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .session-bar input {
+    background: rgba(255,255,255,0.7); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 12px; border-radius: 8px; font-size: 15px;
+    font-family: 'JetBrains Mono', monospace; min-width: 280px; flex: 1;
+    transition: all .15s;
+  }
+  .session-bar input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); background: #fff; }
+  .btn {
+    background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+    color: #fff; border: none;
+    padding: 9px 18px; border-radius: 8px; cursor: pointer;
+    font-size: 15px; font-weight: 600; font-family: inherit;
+    transition: all .18s;
+    box-shadow: 0 4px 12px rgba(2, 136, 209, 0.25);
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(2, 136, 209, 0.35); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn.secondary {
+    background: rgba(255,255,255,0.65); color: var(--text);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px); box-shadow: 0 2px 6px rgba(2, 119, 189, 0.08);
+  }
+  .btn.secondary:hover { background: rgba(255,255,255,0.9); border-color: var(--primary); color: var(--primary); }
+  .btn.success { background: linear-gradient(135deg, #26a69a, #00897b); box-shadow: 0 4px 12px rgba(0, 137, 123, 0.3); }
+  .btn.success:hover { box-shadow: 0 6px 16px rgba(0, 137, 123, 0.42); }
+  .btn.warn { background: linear-gradient(135deg, #ffb74d, #f57c00); color: #fff; box-shadow: 0 4px 12px rgba(245,124,0,.25); }
+  .btn.connected { background: linear-gradient(135deg, #26a69a, #00695c); }
+
+  /* Filters */
+  .filter-bar {
+    background: var(--surface);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--glass-shadow);
+    padding: 14px 16px;
+    display: flex; align-items: end; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-group label {
+    font-size: 14px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .filter-group input,
+  .filter-group select {
+    background: rgba(255,255,255,0.75); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 8px; font-size: 16px;
+    font-family: inherit; min-width: 140px;
+    transition: all .15s;
+  }
+  .filter-group input:focus,
+  .filter-group select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); background: #fff; }
+  .filter-spacer { flex: 1; }
+
+  /* Cards */
+  .cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px 18px; position: relative;
+    box-shadow: var(--glass-shadow);
+    transition: all .2s;
+    overflow: hidden;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--glass-shadow-strong); }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    border-radius: 14px 14px 0 0;
+  }
+  .card::after {
+    content: ''; position: absolute; top: -50%; right: -20%;
+    width: 140px; height: 140px; border-radius: 50%;
+    opacity: 0.18; filter: blur(30px); z-index: 0;
+  }
+  .card > * { position: relative; z-index: 1; }
+  .card.blue::before { background: linear-gradient(90deg, #4fc3f7, #0288d1); }
+  .card.blue::after { background: #4fc3f7; }
+  .card.green::before { background: linear-gradient(90deg, #4db6ac, #00897b); }
+  .card.green::after { background: #4db6ac; }
+  .card.orange::before { background: linear-gradient(90deg, #ffb74d, #f57c00); }
+  .card.orange::after { background: #ffb74d; }
+  .card.purple::before { background: linear-gradient(90deg, #9575cd, #7e57c2); }
+  .card.purple::after { background: #9575cd; }
+  .card.pink::before { background: linear-gradient(90deg, #f06292, #ec407a); }
+  .card.pink::after { background: #f06292; }
+  .card-label {
+    font-size: 14px; color: var(--text-muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px;
+  }
+  .card-value { font-size: 29px; font-weight: 700; line-height: 1.2; }
+  .card-sub { font-size: 14px; color: var(--text-muted); margin-top: 2px; }
+  .card.blue .card-value { color: var(--primary); }
+  .card.green .card-value { color: var(--success); }
+  .card.orange .card-value { color: var(--warn); }
+  .card.purple .card-value { color: var(--purple); }
+  .card.pink .card-value { color: var(--pink); }
+
+  /* Result table */
+  .result-wrap {
+    background: var(--surface);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: var(--glass-shadow);
+  }
+  .result-toolbar {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: rgba(255,255,255,0.45);
+  }
+  .result-toolbar .pill {
+    font-size: 14px; padding: 4px 12px; border-radius: 12px;
+    background: rgba(255,255,255,0.7); border: 1px solid var(--border);
+    color: var(--text-muted);
+    backdrop-filter: blur(6px);
+  }
+  .result-toolbar .pill strong { color: var(--primary); font-weight: 700; }
+  .table-search {
+    background: rgba(255,255,255,0.75); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 12px; border-radius: 8px; font-size: 15px;
+    font-family: inherit; min-width: 200px;
+    transition: all .15s;
+  }
+  .table-search:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); background: #fff; }
+  .chk-group {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.7); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 10px;
+    backdrop-filter: blur(6px);
+  }
+  .chk-group label {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 15px; cursor: pointer; color: var(--text);
+    padding: 2px 4px; user-select: none;
+  }
+  .chk-group input[type="checkbox"] {
+    accent-color: var(--primary); cursor: pointer; margin: 0;
+  }
+  .chk-group .sep { color: var(--text-muted); font-size: 14px; margin-right: 2px; font-weight: 600; }
+  .badge.dept-opd { background: rgba(2, 136, 209, 0.14); color: var(--primary); }
+  .badge.dept-ipd { background: rgba(236, 64, 122, 0.14); color: var(--pink); }
+  .badge.dept-mix { background: rgba(126, 87, 194, 0.14); color: var(--purple); }
+  .table-scroll { overflow-x: auto; max-height: calc(100vh - 360px); }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 16px;
+  }
+  thead th {
+    background: rgba(187, 222, 251, 0.55); padding: 11px 14px; text-align: left;
+    border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+    font-size: 14px; text-transform: uppercase; letter-spacing: 0.3px;
+    color: var(--primary-strong); font-weight: 700;
+    position: sticky; top: 0; z-index: 5;
+    backdrop-filter: blur(10px);
+  }
+  thead th.num, thead th.center { text-align: center; }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid rgba(144, 202, 249, 0.25); }
+  tbody td.num { text-align: center; font-family: 'JetBrains Mono', monospace; }
+  tbody td.center { text-align: center; }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover { background: rgba(255,255,255,0.55); }
+  tbody tr:nth-child(even) { background: rgba(227, 242, 253, 0.25); }
+  tbody tr:nth-child(even):hover { background: rgba(255,255,255,0.55); }
+  tbody tr.row-unpaid,
+  tbody tr.row-unpaid:nth-child(even) {
+    background: rgba(211, 47, 47, 0.14);
+    border-left: 3px solid var(--error);
+  }
+  tbody tr.row-unpaid:hover,
+  tbody tr.row-unpaid:nth-child(even):hover {
+    background: rgba(211, 47, 47, 0.22);
+  }
+  .hn-cell { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--primary); }
+  .num-val { font-weight: 600; }
+  .num-zero { color: var(--text-muted); opacity: 0.7; }
+  .num-partial { color: var(--warn); }
+  .num-full { color: var(--success); }
+  .badge {
+    display: inline-block; padding: 3px 11px; border-radius: 12px;
+    font-size: 14px; font-weight: 600;
+  }
+  .badge.pay-y { background: var(--success-bg); color: var(--success); border: 1px solid rgba(0,137,123,0.3); }
+  .badge.pay-n { background: var(--error-bg); color: var(--error); border: 1px solid rgba(211,47,47,0.3); }
+  .badge.pay-p { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(245,124,0,0.3); }
+  .badge.pay-edc {
+    background: rgba(126, 87, 194, 0.16); color: var(--purple);
+    border: 1px solid rgba(126, 87, 194, 0.4);
+  }
+  .badge.pay-debt {
+    background: rgba(0, 172, 193, 0.14); color: var(--cyan);
+    border: 1px solid rgba(0, 172, 193, 0.4);
+  }
+  .pill-mini.debt {
+    background: rgba(0, 172, 193, 0.14); color: var(--cyan);
+    border-color: rgba(0, 172, 193, 0.4);
+  }
+  .pill-mini.edc {
+    background: rgba(126, 87, 194, 0.16); color: var(--purple);
+    border-color: rgba(126, 87, 194, 0.4);
+  }
+  .badge.pttype { background: var(--primary-glow); color: var(--primary); border: 1px solid rgba(2,136,209,0.3); }
+
+  tfoot td {
+    background: rgba(187, 222, 251, 0.5); padding: 12px 14px; font-weight: 700;
+    border-top: 2px solid var(--border-strong); font-size: 16px;
+    color: var(--text);
+    backdrop-filter: blur(10px);
+  }
+  tfoot td.num { font-family: 'JetBrains Mono', monospace; text-align: center; color: var(--primary-strong); }
+
+  .empty-state, .error-state {
+    padding: 50px 40px; text-align: center; color: var(--text-muted);
+  }
+  .empty-state h3 { font-size: 18px; margin-bottom: 6px; color: var(--text); }
+  .error-state { color: var(--error); }
+  .error-state pre {
+    font-family: 'JetBrains Mono', monospace; font-size: 15px;
+    margin-top: 8px; white-space: pre-wrap; word-break: break-word;
+    text-align: left; background: rgba(255,255,255,0.6); padding: 12px; border-radius: 8px;
+    border: 1px solid var(--border); color: var(--text-muted);
+  }
+
+  /* Advanced section */
+  .advanced {
+    margin-top: 16px;
+    background: var(--surface);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--glass-shadow);
+  }
+  .advanced-head {
+    padding: 14px 16px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px; font-weight: 600; color: var(--text);
+    user-select: none;
+  }
+  .advanced-head:hover { color: var(--primary); }
+  .advanced-head .arrow { transition: transform .2s; color: var(--primary); }
+  .advanced.open .advanced-head .arrow { transform: rotate(90deg); }
+  .advanced-body { display: none; padding: 0 16px 16px; }
+  .advanced.open .advanced-body { display: block; }
+  textarea.code {
+    width: 100%; min-height: 140px; resize: vertical;
+    background: rgba(255,255,255,0.75); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 15px;
+    line-height: 1.5;
+    transition: all .15s;
+  }
+  textarea.code:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); background: #fff; }
+
+  /* Slide-out detail panel */
+  .slide-overlay {
+    position: fixed; inset: 0; z-index: 400;
+    background: rgba(13, 59, 102, 0.25);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    opacity: 0; visibility: hidden; transition: all .25s ease;
+  }
+  .slide-overlay.show { opacity: 1; visibility: visible; }
+
+  .slide-panel {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: 560px; max-width: 95vw; z-index: 410;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border-left: 1px solid rgba(255,255,255,0.6);
+    box-shadow: -20px 0 60px rgba(2, 119, 189, 0.18);
+    transform: translateX(100%);
+    transition: transform .28s cubic-bezier(.4,0,.2,1);
+    display: flex; flex-direction: column;
+  }
+  .slide-panel.show { transform: translateX(0); }
+
+  .slide-head {
+    padding: 18px 20px; border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.4);
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .slide-head .head-main { flex: 1; min-width: 0; }
+  .slide-head .head-hn {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    color: var(--primary); font-size: 17px;
+  }
+  .slide-head .head-name {
+    font-size: 20px; font-weight: 700; color: var(--text);
+    margin-top: 2px; word-break: break-word;
+  }
+  .slide-head .head-sub {
+    font-size: 14px; color: var(--text-muted); margin-top: 4px;
+  }
+  .slide-head .close-x {
+    width: 32px; height: 32px; border-radius: 8px; border: none;
+    background: rgba(255,255,255,0.6); color: var(--text-muted);
+    cursor: pointer; font-size: 20px; line-height: 1; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .slide-head .close-x:hover { background: var(--error-bg); color: var(--error); }
+
+  .slide-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 8px; padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(227, 242, 253, 0.4);
+  }
+  .slide-stat {
+    text-align: center; padding: 6px 4px;
+    background: rgba(255,255,255,0.6); border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .slide-stat .v { font-size: 22px; font-weight: 700; color: var(--primary); line-height: 1.2; }
+  .slide-stat .l { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+  .slide-body { flex: 1; overflow-y: auto; padding: 14px 16px; }
+  .slide-empty {
+    padding: 60px 20px; text-align: center; color: var(--text-muted);
+  }
+  .slide-empty .spinner {
+    width: 32px; height: 32px; margin: 0 auto 12px; display: block;
+    border-width: 3px; border-color: var(--border); border-top-color: var(--primary);
+  }
+
+  .order-card {
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(2,119,189,0.06);
+    transition: all .15s;
+  }
+  .order-card:hover { box-shadow: 0 4px 12px rgba(2,119,189,0.12); border-color: var(--border-strong); }
+  .order-card-head {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .order-card-head .ord-no {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    color: var(--primary-strong); font-size: 15px;
+  }
+  .order-card-head .spacer { flex: 1; }
+  .order-card-head .date {
+    font-size: 14px; color: var(--text-muted);
+  }
+  .order-card-body {
+    font-size: 15px; color: var(--text); line-height: 1.5;
+  }
+  .order-card-body .row {
+    display: flex; gap: 10px; padding: 3px 0;
+  }
+  .order-card-body .row .k {
+    color: var(--text-muted); min-width: 110px; font-size: 14px;
+  }
+  .order-card-body .row .v { flex: 1; word-break: break-word; }
+  .order-card-status {
+    display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+  }
+  .pill-mini {
+    font-size: 13px; padding: 3px 10px; border-radius: 10px; font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .pill-mini.ok { background: var(--success-bg); color: var(--success); border-color: rgba(0,137,123,.3); }
+  .pill-mini.wait { background: var(--warn-bg); color: var(--warn); border-color: rgba(245,124,0,.3); }
+  .pill-mini.no { background: var(--error-bg); color: var(--error); border-color: rgba(211,47,47,.3); }
+  .pill-mini.info { background: var(--primary-glow); color: var(--primary); border-color: rgba(2,136,209,.3); }
+
+  .items-section {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed var(--border-strong);
+  }
+  .items-title {
+    font-size: 13px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+  }
+  table.items-tbl {
+    width: 100%; border-collapse: collapse; font-size: 14px;
+  }
+  table.items-tbl th {
+    background: rgba(187,222,251,0.4); color: var(--primary-strong);
+    text-align: left; padding: 5px 8px; font-size: 13px; font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  table.items-tbl th.num { text-align: right; }
+  table.items-tbl td {
+    padding: 5px 8px; border-bottom: 1px solid rgba(144,202,249,0.2);
+    color: var(--text);
+  }
+  table.items-tbl td.code {
+    font-family: 'JetBrains Mono', monospace; color: var(--primary);
+    font-weight: 600; font-size: 13px;
+  }
+  table.items-tbl td.num {
+    text-align: right; font-family: 'JetBrains Mono', monospace;
+  }
+  table.items-tbl tr:last-child td { border-bottom: none; }
+  .items-empty {
+    font-size: 14px; color: var(--text-muted); font-style: italic; padding: 4px 0;
+  }
+
+  /* Make rows clickable */
+  tbody tr { cursor: pointer; }
+  tbody tr.selected, tbody tr.selected:hover {
+    background: rgba(2, 136, 209, 0.14) !important;
+    box-shadow: inset 4px 0 0 var(--primary);
+  }
+
+  /* Toast */
+  .toast-wrap {
+    position: fixed; top: 14px; right: 14px; z-index: 1000;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; font-size: 16px;
+    box-shadow: 0 8px 24px rgba(2, 119, 189, 0.18);
+    min-width: 240px; color: var(--text);
+    transform: translateX(110%); transition: transform .25s ease;
+  }
+  .toast.show { transform: translateX(0); }
+  .toast.ok { border-left: 4px solid var(--success); color: var(--success); }
+  .toast.err { border-left: 4px solid var(--error); color: var(--error); }
+  .toast.info { border-left: 4px solid var(--primary); color: var(--primary); }
+
+  .spinner {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff;
+    border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px;
+    margin-right: 4px;
+  }
+  .btn.secondary .spinner { border-color: var(--border); border-top-color: var(--primary); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo-shield">L</div>
+  <h1>BMS <span>Lab Status</span></h1>
+  <div class="header-spacer"></div>
+  <div class="conn-badge" id="connBadge" onclick="openSettings()" style="cursor:pointer;" title="คลิกเพื่อตั้งค่า">
+    <span class="dot"></span><span id="connText">Not Connected</span>
+  </div>
+  <button class="icon-btn" id="settingsBtn" onclick="openSettings()" title="ตั้งค่า BMS Session ID">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+  <a class="home-link" href="../index.html">&larr; Hub</a>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this) closeSettings()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>ตั้งค่า BMS Session</h2>
+      <button class="close-x" onclick="closeSettings()" title="ปิด">&times;</button>
+    </div>
+
+    <div class="modal-current" id="modalCurrent">
+      <div class="label">เชื่อมต่อปัจจุบัน</div>
+      <div class="value" id="modalCurrentText">-</div>
+    </div>
+
+    <label class="field-label" for="sessionId">BMS Session ID</label>
+    <input type="text" id="sessionId" class="field-input" placeholder="วาง BMS Session ID..."
+           spellcheck="false" autocomplete="off"
+           onkeydown="if(event.key==='Enter') handleConnect()">
+    <div class="modal-hint">
+      Session ID ถูกบันทึกไว้ใน cookie ของเบราว์เซอร์ (อายุ 7 วัน)
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeSettings()">ยกเลิก</button>
+      <button class="btn" id="connectBtn" onclick="handleConnect()">Connect Session</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>วันที่เริ่มต้น (Order Date)</label>
+      <input type="date" id="filterStart" onkeydown="if(event.key==='Enter') runQuery()">
+    </div>
+    <div class="filter-group">
+      <label>วันที่สิ้นสุด</label>
+      <input type="date" id="filterEnd" onkeydown="if(event.key==='Enter') runQuery()">
+    </div>
+    <div class="filter-group">
+      <label>HN (กรอก)</label>
+      <input type="text" id="filterHn" placeholder="ทั้งหมด" style="min-width:120px;"
+             onkeydown="if(event.key==='Enter'){ normalizeHnInput(); runQuery(); }"
+             onblur="normalizeHnInput()">
+    </div>
+    <div class="filter-group">
+      <label>ประเภท</label>
+      <div class="chk-group" style="padding:7px 10px;">
+        <label><input type="checkbox" id="chkOpd" checked onchange="runQuery()"> OPD</label>
+        <label><input type="checkbox" id="chkIpd" onchange="runQuery()"> IPD</label>
+      </div>
+    </div>
+    <div class="filter-spacer"></div>
+    <button class="btn success" id="runBtn" onclick="runQuery()" disabled>
+      <span id="runBtnText">โหลดข้อมูล</span>
+    </button>
+    <button class="btn secondary" onclick="exportCsv()">Export CSV</button>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="cards" id="summaryCards">
+    <div class="card blue">
+      <div class="card-label">จำนวนคนไข้</div>
+      <div class="card-value" id="sumPatient">-</div>
+      <div class="card-sub">HN ทั้งหมด</div>
+    </div>
+    <div class="card green">
+      <div class="card-label">รายการสั่งทั้งหมด</div>
+      <div class="card-value" id="sumOrder">-</div>
+      <div class="card-sub">Lab Order</div>
+    </div>
+    <div class="card orange">
+      <div class="card-label">รายการรับ</div>
+      <div class="card-value" id="sumReceive">-</div>
+      <div class="card-sub" id="sumReceivePct">-</div>
+    </div>
+    <div class="card purple">
+      <div class="card-label">รายการรายงานผล</div>
+      <div class="card-value" id="sumReport">-</div>
+      <div class="card-sub" id="sumReportPct">-</div>
+    </div>
+    <div class="card pink">
+      <div class="card-label">ยังไม่ชำระเงิน</div>
+      <div class="card-value" id="sumPaid">-</div>
+      <div class="card-sub" id="sumPaidPct">-</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="result-wrap">
+    <div class="result-toolbar">
+      <span class="pill">รวม <strong id="rowCount">0</strong> HN</span>
+      <span class="pill" id="elapsedPill" style="display:none">เวลา <strong id="elapsedTime">-</strong></span>
+      <span class="pill" id="autoCountdownPill" style="display:none">รีเฟรชใน <strong id="autoCountdown">-</strong></span>
+      <div class="filter-spacer"></div>
+      <select id="autoRefresh" class="table-search" onchange="setAutoRefresh()" style="min-width:140px;">
+        <option value="0">รีเฟรช: ปิด</option>
+        <option value="30">รีเฟรช 30 วิ</option>
+        <option value="60">รีเฟรช 1 นาที</option>
+        <option value="120">รีเฟรช 2 นาที</option>
+        <option value="300" selected>รีเฟรช 5 นาที</option>
+        <option value="600">รีเฟรช 10 นาที</option>
+        <option value="1800">รีเฟรช 30 นาที</option>
+      </select>
+      <select id="filterPttype" class="table-search" onchange="filterTable()" style="min-width:160px;">
+        <option value="">สิทธิ: ทั้งหมด</option>
+      </select>
+      <select id="filterPayStatus" class="table-search" onchange="filterTable()" style="min-width:160px;">
+        <option value="">ชำระเงิน: ทั้งหมด</option>
+        <option value="E">รูด EDC แล้ว</option>
+        <option value="Y">ชำระแล้ว</option>
+        <option value="P">ชำระบางส่วน</option>
+        <option value="D">ลูกหนี้สิทธิ</option>
+        <option value="N">ยังไม่ชำระ</option>
+      </select>
+      <input type="text" class="table-search" id="tableSearch" placeholder="ค้นหา HN / ชื่อ..." oninput="filterTable()">
+    </div>
+    <div class="table-scroll" id="tableWrap">
+      <div class="empty-state">
+        <h3>ยังไม่มีข้อมูล</h3>
+        <div>โปรด Connect Session, เลือกช่วงวันที่ แล้วคลิก "โหลดข้อมูล"</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Advanced (hidden) -->
+  <div class="advanced" id="advancedBox" style="display:none;">
+    <div class="advanced-head" onclick="toggleAdvanced()">
+      <span class="arrow">&#9656;</span>
+      <span>Advanced - SQL Source &amp; Custom Order Numbers</span>
+    </div>
+    <div class="advanced-body">
+      <div style="margin-bottom:8px; font-size:15px; color:var(--text-muted);">
+        คิวรี่ที่ใช้ดึงข้อมูล (กรองด้วย <code>:start_date</code>, <code>:end_date</code>, และ <code>:order_filter</code>):
+      </div>
+      <textarea class="code" id="sqlSource" spellcheck="false"></textarea>
+
+      <div style="margin: 12px 0 6px; font-size:15px; color:var(--text-muted);">
+        วาง <strong>lab_order_number</strong> (คั่นด้วย comma) เพื่อ override ช่วงวันที่ - เว้นว่างเพื่อใช้ช่วงวันที่ปกติ:
+      </div>
+      <textarea class="code" id="customOrders" spellcheck="false" placeholder="10012927,10012386,10012394,..." style="min-height:80px;"></textarea>
+
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn secondary" onclick="loadSampleOrders()">โหลด Order Number ตัวอย่าง (700+ รายการ)</button>
+        <button class="btn secondary" onclick="clearCustomOrders()">เคลียร์ Order Number</button>
+        <button class="btn secondary" onclick="resetSql()">รีเซ็ต SQL</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Slide-out detail panel -->
+<div class="slide-overlay" id="slideOverlay" onclick="closeDetail()"></div>
+<div class="slide-panel" id="slidePanel">
+  <div class="slide-head">
+    <div class="head-main">
+      <div class="head-hn" id="detailHn">-</div>
+      <div class="head-name" id="detailName">-</div>
+      <div class="head-sub" id="detailSub">-</div>
+    </div>
+    <button class="close-x" onclick="closeDetail()" title="ปิด (Esc)">&times;</button>
+  </div>
+  <div class="slide-stats">
+    <div class="slide-stat"><div class="v" id="detailOrder">-</div><div class="l">รายการสั่ง</div></div>
+    <div class="slide-stat"><div class="v" id="detailReceive">-</div><div class="l">รับ</div></div>
+    <div class="slide-stat"><div class="v" id="detailReport">-</div><div class="l">รายงานผล</div></div>
+  </div>
+  <div class="slide-body" id="detailBody">
+    <div class="slide-empty">เลือกแถวคนไข้เพื่อดูรายละเอียด</div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ====== Config ======
+const SESSION_COOKIE = 'bms-session-id';
+const COOKIE_DAYS = 7;
+const URL_PARAM = 'bms-session-id';
+const DEFAULT_TIMEOUT = 60000;
+const APP_NAME = 'BMS.Lab.Status';
+
+const DEFAULT_SQL = `select
+  h.hn,
+  max(cast(concat(pt.pname, pt.fname, ' ', pt.lname) as varchar(250))) as ptname,
+  count(h.lab_order_number) as cc_order,
+  sum(case when coalesce(h.lab_receive,'N') = 'Y' then 1 else 0 end) as cc_receive,
+  sum(case when coalesce(h.confirm_report,'N') = 'Y' or h.report_date is not null then 1 else 0 end) as cc_report,
+  max(case when h.department = 'OPD' then py1.name when h.department = 'IPD' then py2.name end) as pttype_name,
+  sum(case when coalesce(h.finance_lab_clear,'N') = 'Y' then 1 else 0 end) as cc_paid,
+  count(*) as cc_total,
+  sum(case when h.department = 'OPD' then 1 else 0 end) as cc_opd,
+  sum(case when h.department = 'IPD' then 1 else 0 end) as cc_ipd
+from lab_head h
+  left outer join patient pt on pt.hn = h.hn
+  left outer join vn_stat v on v.vn = h.vn
+  left outer join an_stat a on a.an = h.vn
+  left outer join pttype py1 on py1.pttype = v.pttype
+  left outer join pttype py2 on py2.pttype = a.pttype
+where :order_filter
+  and exists (select 1 from lab_order_service los where los.lab_order_number = h.lab_order_number)
+group by h.hn
+order by h.hn`;
+
+const EDC_SUM_SQL = `select h.hn, count(*) as n
+from lab_head h
+  join rcpt_debt rd on rd.vn = h.vn and rd.debt_date = h.order_date
+where :order_filter
+  and coalesce(nullif(rd.sss_approval_code,''),'0')::bigint > 1
+  and exists (select 1 from lab_order_service los where los.lab_order_number = h.lab_order_number)
+group by h.hn`;
+
+const RCPT_SUM_SQL = `select h.hn, count(*) as n
+from lab_head h
+  join rcpt_print rp on rp.vn = h.vn and rp.bill_date = h.order_date and rp.status = 'OK'
+where :order_filter
+  and exists (select 1 from lab_order_service los where los.lab_order_number = h.lab_order_number)
+group by h.hn`;
+
+// ====== State ======
+let sessionConnected = false;
+let connectionConfig = null;
+let userInfo = null;
+let lastData = [];
+let filteredData = [];
+
+// ====== Helpers ======
+function escHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function minifySql(sql) {
+  return sql.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
+}
+function showToast(type, msg) {
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 300);
+  }, 3500);
+}
+function setCookie(name, val, days) {
+  const exp = new Date(Date.now() + days * 864e5).toUTCString();
+  const sec = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${name}=${encodeURIComponent(val)}; expires=${exp}; path=/${sec}; SameSite=Lax`;
+}
+function getCookie(name) {
+  const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+function removeCookie(name) {
+  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+}
+
+// ====== Detail Slide Panel ======
+const ITEMS_SQL = `select
+  lab_order_number,
+  lab_order_service_id,
+  lab_order_type,
+  lab_code,
+  lab_name,
+  price,
+  icode,
+  department,
+  specimen_code,
+  ref_order_number,
+  est_wait_minute
+from lab_order_service
+where lab_order_number in (:order_ids)
+order by lab_order_number, lab_code`;
+
+const DETAIL_SQL = `select
+  h.lab_order_number,
+  h.vn,
+  h.order_date,
+  h.order_time,
+  h.receive_date,
+  h.receive_time,
+  h.report_date,
+  h.report_time,
+  h.department,
+  h.lab_receive,
+  h.confirm_report,
+  h.finance_lab_clear,
+  h.form_name,
+  h.specimen_code,
+  ls.specimen_name,
+  h.doctor_code,
+  d.name as doctor_name,
+  k.department as department_name,
+  lp.lab_perform_status_name,
+  lp1.lab_priority_name,
+  h.appointment,
+  h.appointment_date,
+  h.lab_perform_status_id,
+  (case when exists (
+    select 1 from rcpt_debt rd
+    where rd.vn = h.vn
+      and rd.debt_date = h.order_date
+      and coalesce(nullif(rd.sss_approval_code,''),'0')::bigint > 1
+  ) then 'Y' else 'N' end) as edc_paid,
+  (case when exists (
+    select 1 from rcpt_print rp
+    where rp.vn = h.vn
+      and rp.bill_date = h.order_date
+      and rp.status = 'OK'
+  ) then 'Y' else 'N' end) as rcpt_paid
+from lab_head h
+  left outer join doctor d on d.code = h.doctor_code
+  left outer join kskdepartment k on k.depcode = h.order_department
+  left outer join lab_specimen_items ls on ls.specimen_code = h.specimen_code
+  left outer join lab_perform_status lp on lp.lab_perform_status_id = h.lab_perform_status_id
+  left outer join lab_priority lp1 on lp1.lab_priority_id = h.lab_priority_id
+where h.hn = ':hn' and :order_filter
+  and exists (select 1 from lab_order_service los where los.lab_order_number = h.lab_order_number)
+order by h.order_date desc, h.order_time desc`;
+
+let currentDetailHn = null;
+let currentDetailPttype = '';
+
+async function openDetail(row) {
+  if (!sessionConnected) return;
+  closeSettings();
+
+  currentDetailHn = row.hn;
+  currentDetailPttype = row.pttype_name || '';
+  document.getElementById('detailHn').textContent = row.hn || '-';
+  document.getElementById('detailName').textContent = row.ptname || '-';
+  document.getElementById('detailSub').textContent =
+    `${row.pttype_name || 'ไม่ระบุสิทธิ'} - ${Number(row.cc_total || row.cc_order || 0)} รายการรวม`;
+  document.getElementById('detailOrder').textContent = Number(row.cc_order || 0).toLocaleString();
+  document.getElementById('detailReceive').textContent = Number(row.cc_receive || 0).toLocaleString();
+  document.getElementById('detailReport').textContent = Number(row.cc_report || 0).toLocaleString();
+
+  // Mark selected row
+  document.querySelectorAll('tbody tr').forEach(tr => tr.classList.remove('selected'));
+  document.querySelectorAll('tbody tr').forEach(tr => {
+    const cell = tr.querySelector('.hn-cell');
+    if (cell && cell.textContent === row.hn) tr.classList.add('selected');
+  });
+
+  // Show panel + loading
+  document.getElementById('slideOverlay').classList.add('show');
+  document.getElementById('slidePanel').classList.add('show');
+  document.getElementById('detailBody').innerHTML =
+    `<div class="slide-empty"><span class="spinner"></span>กำลังโหลดรายละเอียด...</div>`;
+
+  // Build order filter (same as main query, no HN filter — we set hn directly)
+  let orderFilter;
+  try {
+    const custom = document.getElementById('customOrders').value.trim();
+    if (custom) {
+      const ids = custom.split(/[,\s]+/).map(s => s.trim()).filter(s => /^\d+$/.test(s));
+      orderFilter = `h.lab_order_number in (${ids.join(',')})`;
+    } else {
+      const start = document.getElementById('filterStart').value;
+      const end = document.getElementById('filterEnd').value;
+      orderFilter = `h.order_date between '${start}' and '${end}'`;
+    }
+  } catch (e) {
+    document.getElementById('detailBody').innerHTML =
+      `<div class="slide-empty" style="color:var(--error)">${escHtml(e.message)}</div>`;
+    return;
+  }
+
+  const sql = DETAIL_SQL
+    .replace(/:hn/g, row.hn.replace(/'/g, "''"))
+    .replace(/:order_filter/g, orderFilter);
+  const minified = minifySql(sql);
+  const fullUrl = `${connectionConfig.apiUrl}/api/sql?sql=${encodeURIComponent(minified)}&app=${encodeURIComponent(APP_NAME + '.Detail')}`;
+
+  try {
+    const headers = { 'Authorization': `Bearer ${connectionConfig.apiAuthKey}` };
+    const ctl = new AbortController();
+    const tid = setTimeout(() => ctl.abort(), DEFAULT_TIMEOUT);
+    const res = await fetch(fullUrl, { headers, signal: ctl.signal });
+    clearTimeout(tid);
+    const resp = await res.json();
+    if (resp.MessageCode !== 200) {
+      document.getElementById('detailBody').innerHTML =
+        `<div class="slide-empty" style="color:var(--error)">Error ${resp.MessageCode}: ${escHtml(resp.Message || '')}</div>`;
+      return;
+    }
+    if (currentDetailHn !== row.hn) return;
+    const orders = resp.data || [];
+
+    // Render headers immediately (items will be filled async)
+    renderDetail(orders);
+
+    // Fetch lab items for these orders
+    const orderIds = orders.map(o => o.lab_order_number).filter(Boolean);
+    if (orderIds.length > 0) {
+      const itemsSql = ITEMS_SQL.replace(/:order_ids/g, orderIds.join(','));
+      const itemsUrl = `${connectionConfig.apiUrl}/api/sql?sql=${encodeURIComponent(minifySql(itemsSql))}&app=${encodeURIComponent(APP_NAME + '.Items')}`;
+      try {
+        const r2 = await fetch(itemsUrl, { headers });
+        const j2 = await r2.json();
+        if (currentDetailHn === row.hn && j2.MessageCode === 200) {
+          renderItems(j2.data || []);
+        }
+      } catch (e) {
+        console.warn('items query failed', e);
+      }
+    }
+  } catch (e) {
+    document.getElementById('detailBody').innerHTML =
+      `<div class="slide-empty" style="color:var(--error)">โหลดล้มเหลว: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderDetail(orders) {
+  const body = document.getElementById('detailBody');
+  if (!orders || orders.length === 0) {
+    body.innerHTML = `<div class="slide-empty">ไม่พบรายการสั่ง Lab ของคนไข้รายนี้</div>`;
+    return;
+  }
+
+  body.innerHTML = orders.map(o => {
+    const ordNo = o.lab_order_number || '-';
+    const orderDate = (o.order_date || '').slice(0, 10);
+    const orderTime = (o.order_time || '').slice(0, 5);
+    const receiveDate = (o.receive_date || '').slice(0, 10);
+    const reportDate = (o.report_date || '').slice(0, 10);
+    const dept = o.department || '';
+    const deptName = o.department_name || '';
+    const doctor = o.doctor_name || '';
+    const specimen = o.specimen_name || o.specimen_code || '';
+    const formName = o.form_name || '';
+    const priority = o.lab_priority_name || '';
+    const performStatus = o.lab_perform_status_name || '';
+
+    const isReceived = (o.lab_receive || '').toUpperCase() === 'Y' || !!receiveDate;
+    const isReported = (o.confirm_report || '').toUpperCase() === 'Y' || !!reportDate;
+    const isPaid = (o.finance_lab_clear || '').toUpperCase() === 'Y';
+    const isEdc = (o.edc_paid || '').toUpperCase() === 'Y';
+    const isRcpt = (o.rcpt_paid || '').toUpperCase() === 'Y';
+    const isDebt = !isEdc && !isRcpt && !isPaid && isEntitlementDebt(currentDetailPttype);
+
+    const payPill = isEdc
+      ? `<span class="pill-mini edc">รูด EDC แล้ว</span>`
+      : ((isRcpt || isPaid)
+          ? `<span class="pill-mini ok">ชำระแล้ว</span>`
+          : (isDebt
+              ? `<span class="pill-mini debt">ลูกหนี้สิทธิ</span>`
+              : `<span class="pill-mini no">ยังไม่ชำระ</span>`));
+
+    const statusPills = [
+      isReceived
+        ? `<span class="pill-mini ok">รับแล้ว${receiveDate ? ' ' + receiveDate : ''}</span>`
+        : `<span class="pill-mini wait">ยังไม่รับ</span>`,
+      isReported
+        ? `<span class="pill-mini ok">รายงานผลแล้ว${reportDate ? ' ' + reportDate : ''}</span>`
+        : `<span class="pill-mini wait">รอผล</span>`,
+      payPill,
+    ];
+    if (priority) statusPills.push(`<span class="pill-mini info">${escHtml(priority)}</span>`);
+    if (performStatus) statusPills.push(`<span class="pill-mini info">${escHtml(performStatus)}</span>`);
+    if (dept) statusPills.push(`<span class="pill-mini info">${escHtml(dept)}</span>`);
+
+    const rows = [];
+    if (formName) rows.push(['Form', formName]);
+    if (specimen) rows.push(['Specimen', specimen]);
+    if (doctor) rows.push(['แพทย์', doctor]);
+    if (deptName) rows.push(['แผนกสั่ง', deptName]);
+    if (o.vn) rows.push(['VN/AN', o.vn]);
+    if (o.appointment_date) rows.push(['นัดหมาย', o.appointment_date]);
+
+    return `
+      <div class="order-card" data-order="${escHtml(String(ordNo))}">
+        <div class="order-card-head">
+          <span class="ord-no">#${escHtml(String(ordNo))}</span>
+          <span class="spacer"></span>
+          <span class="date">${escHtml(orderDate)} ${escHtml(orderTime)}</span>
+        </div>
+        <div class="order-card-body">
+          ${rows.map(([k, v]) => `<div class="row"><span class="k">${escHtml(k)}</span><span class="v">${escHtml(String(v))}</span></div>`).join('')}
+        </div>
+        <div class="order-card-status">${statusPills.join('')}</div>
+        <div class="items-section" data-items="${escHtml(String(ordNo))}">
+          <div class="items-title">รายการ Lab (lab_order_service)</div>
+          <div class="items-empty"><span class="spinner" style="border-color:var(--border);border-top-color:var(--primary);"></span> กำลังโหลด...</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderItems(items) {
+  // Group items by lab_order_number
+  const byOrder = {};
+  items.forEach(it => {
+    const k = String(it.lab_order_number);
+    (byOrder[k] = byOrder[k] || []).push(it);
+  });
+
+  // Fill each items-section; hide entire card if no items
+  let visibleCount = 0;
+  document.querySelectorAll('[data-items]').forEach(sec => {
+    const ordNo = sec.getAttribute('data-items');
+    const list = byOrder[ordNo] || [];
+    const card = sec.closest('.order-card');
+    if (list.length === 0) {
+      if (card) card.style.display = 'none';
+      return;
+    }
+    visibleCount++;
+    const totalPrice = list.reduce((s, x) => s + Number(x.price || 0), 0);
+    sec.innerHTML = `
+      <div class="items-title">รายการ Lab (${list.length} รายการ${totalPrice ? ' - รวม ' + totalPrice.toLocaleString() + ' บาท' : ''})</div>
+      <table class="items-tbl">
+        <thead>
+          <tr>
+            <th style="width:24px;">#</th>
+            <th style="width:90px;">Lab Code</th>
+            <th>Lab Name</th>
+            <th style="width:78px;" class="num">Price</th>
+            <th style="width:60px;">Spec</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map((it, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td class="code">${escHtml(it.lab_code || '-')}</td>
+              <td>${escHtml(it.lab_name || '-')}</td>
+              <td class="num">${it.price != null ? Number(it.price).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2}) : '-'}</td>
+              <td>${escHtml(it.specimen_code || '-')}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  });
+
+  // If all cards hidden, show empty state
+  if (visibleCount === 0) {
+    document.getElementById('detailBody').innerHTML =
+      `<div class="slide-empty">ไม่มีใบสั่งที่มีรายการ Lab</div>`;
+  }
+}
+
+function closeDetail() {
+  document.getElementById('slideOverlay').classList.remove('show');
+  document.getElementById('slidePanel').classList.remove('show');
+  document.querySelectorAll('tbody tr').forEach(tr => tr.classList.remove('selected'));
+  currentDetailHn = null;
+}
+
+// ====== Settings Modal ======
+function openSettings() {
+  const modal = document.getElementById('settingsModal');
+  const cur = document.getElementById('modalCurrent');
+  const curText = document.getElementById('modalCurrentText');
+  if (sessionConnected && userInfo) {
+    curText.textContent = `${userInfo.name || 'OK'} @ ${userInfo.location || ''}`;
+    cur.classList.add('show');
+  } else {
+    cur.classList.remove('show');
+  }
+  modal.classList.add('show');
+  setTimeout(() => document.getElementById('sessionId').focus(), 50);
+}
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('show');
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeSettings();
+    closeDetail();
+  }
+});
+
+// ====== Session ======
+async function validateSession(sid) {
+  const url = `https://hosxp.net/phapi/PasteJSON?Action=GET&code=${encodeURIComponent(sid)}`;
+  const ctl = new AbortController();
+  const tid = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal, headers: { 'Accept': 'application/json' } });
+    clearTimeout(tid);
+    if (!res.ok) return { MessageCode: res.status, Message: `HTTP ${res.status}` };
+    return await res.json();
+  } catch (e) {
+    return { MessageCode: 0, Message: e.name === 'AbortError' ? 'Timeout' : e.message };
+  }
+}
+function extractConfig(data) {
+  const r = data.result || {};
+  const ui = r.user_info || {};
+  const kv = (r.key_value && typeof r.key_value === 'object') ? r.key_value : {};
+  let apiUrl = kv['hosxp.api_url'] || ui['hosxp.api_url'] || ui.bms_url || '';
+  let apiAuthKey = kv['hosxp.api_auth_key'] || ui['hosxp.api_auth_key'] || ui.bms_session_code || '';
+  if (!apiAuthKey && typeof r.key_value === 'string') apiAuthKey = r.key_value;
+  return { apiUrl: apiUrl.replace(/\/$/, ''), apiAuthKey };
+}
+
+async function handleConnect() {
+  if (sessionConnected) { disconnect(); return; }
+  const sid = document.getElementById('sessionId').value.trim();
+  if (!sid) { showToast('err', 'กรุณาระบุ BMS Session ID'); return; }
+
+  const btn = document.getElementById('connectBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Connecting...';
+
+  const data = await validateSession(sid);
+  btn.disabled = false;
+
+  if (!data || data.MessageCode !== 200) {
+    showToast('err', data?.MessageCode === 500
+      ? 'Session หมดอายุ - กรุณาเข้าระบบ HOSxP ใหม่'
+      : (data?.Message || 'เชื่อมต่อ Session ล้มเหลว'));
+    btn.textContent = 'Connect Session';
+    return;
+  }
+
+  connectionConfig = extractConfig(data);
+  userInfo = data.result?.user_info || {};
+
+  if (!connectionConfig.apiUrl) {
+    showToast('err', 'ไม่พบ API URL ใน session data');
+    connectionConfig = null;
+    btn.textContent = 'Connect Session';
+    return;
+  }
+
+  sessionConnected = true;
+  setCookie(SESSION_COOKIE, sid, COOKIE_DAYS);
+  btn.textContent = 'Disconnect';
+  btn.classList.add('connected');
+  document.getElementById('runBtn').disabled = false;
+
+  const badge = document.getElementById('connBadge');
+  badge.classList.add('connected');
+  document.getElementById('connText').textContent =
+    `${userInfo.name || 'Connected'} @ ${userInfo.location || ''}`;
+
+  showToast('ok', `เชื่อมต่อสำเร็จ: ${userInfo.name || 'OK'}`);
+
+  // Close settings modal and auto-load data for today
+  closeSettings();
+  runQuery();
+}
+
+function disconnect() {
+  sessionConnected = false;
+  connectionConfig = null;
+  userInfo = null;
+  removeCookie(SESSION_COOKIE);
+
+  const btn = document.getElementById('connectBtn');
+  btn.textContent = 'Connect Session';
+  btn.classList.remove('connected');
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('connBadge').classList.remove('connected');
+  document.getElementById('connText').textContent = 'Not Connected';
+  document.getElementById('modalCurrent').classList.remove('show');
+
+  if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+  document.getElementById('autoCountdownPill').style.display = 'none';
+
+  showToast('info', 'Session ตัดการเชื่อมต่อแล้ว');
+}
+
+// ====== Error helper ======
+function friendlyError(code, msg) {
+  const c = Number(code);
+  if (c === 401 || c === 403) {
+    return {
+      icon: '🔒',
+      title: 'Session หมดอายุหรือไม่ได้รับสิทธิ',
+      detail: 'กรุณาตั้งค่า BMS Session ID ใหม่ผ่านไอคอนรูปเฟืองด้านบนขวา',
+      toast: 'Session หมดอายุ - กรุณาตั้งค่าใหม่',
+      action: 'openSettings()',
+      actionLabel: 'ตั้งค่า Session',
+    };
+  }
+  if (c === 0) {
+    return {
+      icon: '📡',
+      title: 'ไม่สามารถเชื่อมต่อกับ Server',
+      detail: 'ตรวจสอบเครือข่าย / VPN และลองโหลดข้อมูลใหม่อีกครั้ง',
+      toast: 'เชื่อมต่อ server ไม่ได้',
+      action: 'runQuery()',
+      actionLabel: 'ลองอีกครั้ง',
+    };
+  }
+  if (c >= 500) {
+    return {
+      icon: '⚠️',
+      title: 'Server ขัดข้อง',
+      detail: 'เซิร์ฟเวอร์ตอบกลับด้วยข้อผิดพลาด กรุณาลองใหม่อีกครั้งภายหลัง',
+      toast: `Server error ${c}`,
+      action: 'runQuery()',
+      actionLabel: 'ลองอีกครั้ง',
+    };
+  }
+  if (c === 409 || c === 400) {
+    return {
+      icon: '⚠️',
+      title: 'ข้อมูลที่ขอไม่ถูกต้อง',
+      detail: 'กรุณาตรวจสอบค่ากรอง (วันที่ / HN) แล้วลองใหม่',
+      toast: `Error ${c}`,
+      action: '',
+      actionLabel: '',
+    };
+  }
+  return {
+    icon: 'ℹ️',
+    title: `เกิดข้อผิดพลาด (${c})`,
+    detail: msg || 'ไม่สามารถดำเนินการตามคำขอได้',
+    toast: `Error ${c}`,
+    action: 'runQuery()',
+    actionLabel: 'ลองอีกครั้ง',
+  };
+}
+
+// ====== Auto refresh ======
+const AUTO_COOKIE = 'lab_auto_refresh';
+let autoTimer = null;
+let autoNextAt = 0;
+
+function scheduleAutoRefresh() {
+  if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+  const sec = Number(document.getElementById('autoRefresh').value || 0);
+  const pill = document.getElementById('autoCountdownPill');
+  if (sec > 0 && sessionConnected) {
+    autoNextAt = Date.now() + sec * 1000;
+    autoTimer = setTimeout(() => { if (sessionConnected) runQuery(); }, sec * 1000);
+    pill.style.display = '';
+  } else {
+    pill.style.display = 'none';
+  }
+}
+function setAutoRefresh() {
+  const sec = document.getElementById('autoRefresh').value;
+  setCookie(AUTO_COOKIE, String(sec), 30);
+  scheduleAutoRefresh();
+}
+setInterval(() => {
+  const pill = document.getElementById('autoCountdownPill');
+  if (!pill || pill.style.display === 'none') return;
+  const remaining = Math.max(0, Math.ceil((autoNextAt - Date.now()) / 1000));
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  document.getElementById('autoCountdown').textContent =
+    (m > 0 ? m + ':' + String(s).padStart(2, '0') : s + ' วิ');
+}, 1000);
+
+// ====== Query ======
+function normalizeHnInput() {
+  const el = document.getElementById('filterHn');
+  const v = el.value.trim();
+  if (/^\d+$/.test(v) && v.length < 9) {
+    el.value = v.padStart(9, '0');
+  } else {
+    el.value = v;
+  }
+}
+
+function buildOrderFilter() {
+  const custom = document.getElementById('customOrders').value.trim();
+  normalizeHnInput();
+  const hn = document.getElementById('filterHn').value.trim();
+  let where = '';
+
+  if (custom) {
+    const ids = custom.split(/[,\s]+/).map(s => s.trim()).filter(s => /^\d+$/.test(s));
+    if (ids.length === 0) {
+      throw new Error('Custom Order Number ไม่ถูกต้อง - ต้องเป็นตัวเลขคั่นด้วย comma');
+    }
+    where = `h.lab_order_number in (${ids.join(',')})`;
+  } else {
+    const start = document.getElementById('filterStart').value;
+    const end = document.getElementById('filterEnd').value;
+    if (!start || !end) throw new Error('กรุณาเลือกช่วงวันที่');
+    where = `h.order_date between '${start}' and '${end}'`;
+  }
+
+  if (hn) {
+    where += ` and h.hn = '${hn.replace(/'/g, "''")}'`;
+  }
+
+  const wantOpd = document.getElementById('chkOpd').checked;
+  const wantIpd = document.getElementById('chkIpd').checked;
+  if (wantOpd && !wantIpd) where += ` and h.department = 'OPD'`;
+  else if (!wantOpd && wantIpd) where += ` and h.department = 'IPD'`;
+  else if (!wantOpd && !wantIpd) where += ` and 1=0`;
+
+  return where;
+}
+
+let currentOrderFilter = '';
+async function runQuery() {
+  if (!sessionConnected) { showToast('err', 'กรุณา Connect Session ก่อน'); return; }
+
+  let orderFilter;
+  try { orderFilter = buildOrderFilter(); }
+  catch (e) { showToast('err', e.message); return; }
+  currentOrderFilter = orderFilter;
+
+  const sqlTemplate = document.getElementById('sqlSource').value || DEFAULT_SQL;
+  const sql = sqlTemplate.replace(/:order_filter/g, orderFilter);
+  const minified = minifySql(sql);
+  const fullUrl = `${connectionConfig.apiUrl}/api/sql?sql=${encodeURIComponent(minified)}&app=${encodeURIComponent(APP_NAME)}`;
+
+  const btn = document.getElementById('runBtn');
+  const btnText = document.getElementById('runBtnText');
+  btn.disabled = true;
+  btnText.innerHTML = '<span class="spinner"></span>กำลังโหลด...';
+
+  const t0 = Date.now();
+  let resp;
+  try {
+    const ctl = new AbortController();
+    const tid = setTimeout(() => ctl.abort(), DEFAULT_TIMEOUT);
+    const res = await fetch(fullUrl, {
+      method: 'GET',
+      headers: { 'Authorization': `Bearer ${connectionConfig.apiAuthKey}` },
+      signal: ctl.signal,
+    });
+    clearTimeout(tid);
+    resp = await res.json();
+    if (res.status === 401) resp = { MessageCode: 401, Message: 'Unauthorized - API Key หมดอายุ' };
+    else if (res.status === 502) resp = { MessageCode: 502, Message: 'Bad Gateway - Tunnel ไม่พร้อมใช้งาน' };
+    else if (res.status === 500) resp = { MessageCode: 500, Message: 'Session หมดอายุ - กรุณา login ใหม่' };
+  } catch (e) {
+    resp = { MessageCode: 0, Message: e.name === 'AbortError' ? `Timeout ${DEFAULT_TIMEOUT/1000}s` : e.message };
+  }
+  const elapsed = Date.now() - t0;
+  btn.disabled = false;
+  btnText.textContent = 'โหลดข้อมูล';
+
+  if (resp.MessageCode !== 200) {
+    const friendly = friendlyError(resp.MessageCode, resp.Message);
+    showToast('err', friendly.toast);
+    document.getElementById('tableWrap').innerHTML = `
+      <div class="error-state" style="padding:60px 30px;">
+        <div style="font-size:48px; margin-bottom:12px;">${friendly.icon}</div>
+        <h3 style="font-size:22px; color:var(--text); margin-bottom:6px;">${escHtml(friendly.title)}</h3>
+        <div style="font-size:16px; color:var(--text-muted); max-width:480px; margin:0 auto;">
+          ${escHtml(friendly.detail)}
+        </div>
+        ${friendly.action ? `<button class="btn" style="margin-top:18px;" onclick="${friendly.action}">${friendly.actionLabel}</button>` : ''}
+      </div>`;
+    document.getElementById('rowCount').textContent = '!';
+    document.getElementById('elapsedTime').textContent = elapsed + 'ms';
+    document.getElementById('elapsedPill').style.display = '';
+    scheduleAutoRefresh();
+    return;
+  }
+
+  lastData = Array.isArray(resp.data) ? resp.data : [];
+  document.getElementById('elapsedTime').textContent = elapsed + 'ms';
+  document.getElementById('elapsedPill').style.display = '';
+
+  // Default cc_edc/cc_rcpt = 0; will be filled by parallel side-queries
+  lastData.forEach(r => { r.cc_edc = 0; r.cc_rcpt = 0; });
+
+  // Render once with current data (no EDC/rcpt yet)
+  populateFilters(lastData);
+  filterTable();
+  renderSummary(lastData);
+  showToast('ok', `สำเร็จ - ${lastData.length} HN (${elapsed}ms)`);
+
+  // Fire EDC + rcpt counts in parallel (independent — main view shows immediately)
+  loadPaymentStatuses(orderFilter);
+
+  // Reset auto-refresh timer after each load
+  scheduleAutoRefresh();
+}
+
+async function fetchSqlCount(sqlTemplate, orderFilter, appSuffix) {
+  const sql = sqlTemplate.replace(/:order_filter/g, orderFilter);
+  const url = `${connectionConfig.apiUrl}/api/sql?sql=${encodeURIComponent(minifySql(sql))}&app=${encodeURIComponent(APP_NAME + '.' + appSuffix)}`;
+  const ctl = new AbortController();
+  const tid = setTimeout(() => ctl.abort(), DEFAULT_TIMEOUT);
+  try {
+    const res = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${connectionConfig.apiAuthKey}` },
+      signal: ctl.signal,
+    });
+    clearTimeout(tid);
+    const json = await res.json();
+    if (json.MessageCode === 200) return json.data || [];
+    console.warn(`${appSuffix} query failed`, json);
+    return [];
+  } catch (e) {
+    console.warn(`${appSuffix} fetch error`, e);
+    return [];
+  }
+}
+
+async function loadPaymentStatuses(orderFilter) {
+  const [edcRows, rcptRows] = await Promise.all([
+    fetchSqlCount(EDC_SUM_SQL, orderFilter, 'EDC'),
+    fetchSqlCount(RCPT_SUM_SQL, orderFilter, 'Rcpt'),
+  ]);
+
+  const edcMap = new Map(edcRows.map(r => [String(r.hn), Number(r.n || 0)]));
+  const rcptMap = new Map(rcptRows.map(r => [String(r.hn), Number(r.n || 0)]));
+
+  lastData.forEach(r => {
+    r.cc_edc = edcMap.get(String(r.hn)) || 0;
+    r.cc_rcpt = rcptMap.get(String(r.hn)) || 0;
+  });
+
+  filterTable();
+  renderSummary(lastData);
+}
+
+// ====== Render ======
+function payBadge(paid, total, edc, rcpt, pttype) {
+  paid = Number(paid || 0); total = Number(total || 0);
+  edc = Number(edc || 0); rcpt = Number(rcpt || 0);
+  if (edc > 0) return `<span class="badge pay-edc">รูด EDC แล้ว${total > 0 ? ` (${edc}/${total})` : ''}</span>`;
+  if (total === 0) return '<span class="badge pay-n">-</span>';
+  if (rcpt > 0 || paid >= total) {
+    const n = Math.max(rcpt, paid);
+    return `<span class="badge pay-y">ชำระแล้ว (${n}/${total})</span>`;
+  }
+  if (paid > 0) return `<span class="badge pay-p">ชำระบางส่วน (${paid}/${total})</span>`;
+  if (isEntitlementDebt(pttype)) return `<span class="badge pay-debt">ลูกหนี้สิทธิ (${total})</span>`;
+  return `<span class="badge pay-n">ยังไม่ชำระ (0/${total})</span>`;
+}
+
+function numCell(val, total) {
+  val = Number(val || 0);
+  total = Number(total || 0);
+  if (val === 0) return `<span class="num-val num-zero">0</span>`;
+  if (val >= total) return `<span class="num-val num-full">${val.toLocaleString()}</span>`;
+  return `<span class="num-val num-partial">${val.toLocaleString()}</span>`;
+}
+
+function isEntitlementDebt(pttype) {
+  if (!pttype) return false;
+  const t = String(pttype);
+  const tl = t.toLowerCase();
+  return t.indexOf('ไม่ร่วมจ่าย') >= 0
+      || t.indexOf('ยกเว้น') >= 0
+      || t.indexOf('ประกันสังคม') >= 0
+      || t.indexOf('ส่งเสริม') >= 0
+      || t.indexOf('ฝากครรภ์') >= 0
+      || t.indexOf('ผู้มีปัญหาสถานะ') >= 0
+      || tl.indexOf('claim code') >= 0
+      || tl.indexOf('claimcode') >= 0;
+}
+
+function rowPayStatus(r) {
+  const edc = Number(r.cc_edc || 0);
+  if (edc > 0) return 'E';
+  const rcpt = Number(r.cc_rcpt || 0);
+  const paid = Number(r.cc_paid || 0);
+  const total = Number(r.cc_total || r.cc_order || 0);
+  if (total === 0) return '';
+  if (rcpt > 0 || paid >= total) return 'Y';
+  if (paid > 0) return 'P';
+  if (isEntitlementDebt(r.pttype_name)) return 'D';
+  return 'N';
+}
+
+function populateFilters(data) {
+  const select = document.getElementById('filterPttype');
+  const prev = select.value;
+  const types = Array.from(new Set(data.map(r => r.pttype_name).filter(Boolean))).sort();
+  select.innerHTML = '<option value="">สิทธิ: ทั้งหมด</option>'
+    + types.map(t => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
+  if (types.includes(prev)) select.value = prev;
+}
+
+function filterTable() {
+  const q = document.getElementById('tableSearch').value.trim().toLowerCase();
+  const pttype = document.getElementById('filterPttype').value;
+  const pay = document.getElementById('filterPayStatus').value;
+
+  filteredData = lastData.filter(r => {
+    if (pttype && (r.pttype_name || '') !== pttype) return false;
+    if (pay && rowPayStatus(r) !== pay) return false;
+    if (q) {
+      const match = (r.hn || '').toLowerCase().includes(q)
+                 || (r.ptname || '').toLowerCase().includes(q);
+      if (!match) return false;
+    }
+    return true;
+  });
+
+  // Sort: ยังไม่ชำระ (N) ขึ้นก่อน, แล้วเรียงตาม HN
+  filteredData.sort((a, b) => {
+    const sa = rowPayStatus(a) === 'N' ? 0 : 1;
+    const sb = rowPayStatus(b) === 'N' ? 0 : 1;
+    if (sa !== sb) return sa - sb;
+    return String(a.hn || '').localeCompare(String(b.hn || ''));
+  });
+
+  renderTable(filteredData);
+}
+
+function renderTable(data) {
+  const wrap = document.getElementById('tableWrap');
+  document.getElementById('rowCount').textContent = data.length;
+
+  if (data.length === 0) {
+    wrap.innerHTML = `<div class="empty-state"><h3>ไม่พบข้อมูล</h3><div>ลองปรับช่วงวันที่หรือคีย์ค้นหา</div></div>`;
+    return;
+  }
+
+  const totals = { order: 0, receive: 0, report: 0, paid: 0, total: 0, opd: 0, ipd: 0, edc: 0, rcpt: 0 };
+  const rows = data.map((r, i) => {
+    const order = Number(r.cc_order || 0);
+    const receive = Number(r.cc_receive || 0);
+    const report = Number(r.cc_report || 0);
+    const paid = Number(r.cc_paid || 0);
+    const total = Number(r.cc_total || order);
+    const opd = Number(r.cc_opd || 0);
+    const ipd = Number(r.cc_ipd || 0);
+    const edc = Number(r.cc_edc || 0);
+    const rcpt = Number(r.cc_rcpt || 0);
+    totals.order += order; totals.receive += receive; totals.report += report;
+    totals.paid += paid; totals.total += total; totals.opd += opd; totals.ipd += ipd;
+    totals.edc += edc; totals.rcpt += rcpt;
+
+    let deptBadge;
+    if (opd > 0 && ipd > 0) deptBadge = `<span class="badge dept-mix">OPD+IPD (${opd}/${ipd})</span>`;
+    else if (opd > 0) deptBadge = `<span class="badge dept-opd">OPD${opd > 1 ? ` ×${opd}` : ''}</span>`;
+    else if (ipd > 0) deptBadge = `<span class="badge dept-ipd">IPD${ipd > 1 ? ` ×${ipd}` : ''}</span>`;
+    else deptBadge = '<span class="num-zero">-</span>';
+
+    const rowClass = (total > 0 && paid === 0 && edc === 0 && rcpt === 0 && !isEntitlementDebt(r.pttype_name)) ? 'row-unpaid' : '';
+
+    return `<tr class="${rowClass}" onclick="openDetail(filteredData[${i}])">
+      <td class="num">${i + 1}</td>
+      <td class="hn-cell">${escHtml(r.hn || '')}</td>
+      <td>${escHtml(r.ptname || '-')}</td>
+      <td class="center">${deptBadge}</td>
+      <td class="num">${numCell(order, order)}</td>
+      <td class="num">${numCell(receive, order)}</td>
+      <td class="num">${numCell(report, order)}</td>
+      <td>${r.pttype_name ? `<span class="badge pttype">${escHtml(r.pttype_name)}</span>` : '<span class="num-zero">-</span>'}</td>
+      <td class="center">${payBadge(paid, total, edc, rcpt, r.pttype_name)}</td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th class="num" style="width:48px;">#</th>
+          <th style="width:110px;">HN</th>
+          <th>ชื่อ-สกุล</th>
+          <th class="center" style="width:120px;">ประเภท</th>
+          <th class="num">จำนวนสั่งทั้งหมด</th>
+          <th class="num">จำนวนรับ</th>
+          <th class="num">จำนวนรายงานผล</th>
+          <th>สิทธิการรักษา</th>
+          <th class="center">สถานะการชำระเงิน</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        <tr>
+          <td class="num" colspan="3" style="text-align:right;">รวม</td>
+          <td class="center">OPD ${totals.opd.toLocaleString()} / IPD ${totals.ipd.toLocaleString()}</td>
+          <td class="num">${totals.order.toLocaleString()}</td>
+          <td class="num">${totals.receive.toLocaleString()}</td>
+          <td class="num">${totals.report.toLocaleString()}</td>
+          <td colspan="2" class="center">
+            ${totals.total > 0 ? `ชำระแล้ว ${Math.max(totals.rcpt, totals.paid).toLocaleString()}/${totals.total.toLocaleString()} (${(Math.max(totals.rcpt, totals.paid)/totals.total*100).toFixed(1)}%)` : '-'}
+            ${totals.edc > 0 ? ` <span class="badge pay-edc" style="margin-left:6px;">EDC ${totals.edc.toLocaleString()}</span>` : ''}
+          </td>
+        </tr>
+      </tfoot>
+    </table>`;
+}
+
+function renderSummary(data) {
+  let order = 0, receive = 0, report = 0, paid = 0, total = 0, unpaidHn = 0;
+  data.forEach(r => {
+    order += Number(r.cc_order || 0);
+    receive += Number(r.cc_receive || 0);
+    report += Number(r.cc_report || 0);
+    paid += Number(r.cc_paid || 0);
+    total += Number(r.cc_total || r.cc_order || 0);
+    if (rowPayStatus(r) === 'N') unpaidHn++;
+  });
+  document.getElementById('sumPatient').textContent = data.length.toLocaleString();
+  document.getElementById('sumOrder').textContent = order.toLocaleString();
+  document.getElementById('sumReceive').textContent = receive.toLocaleString();
+  document.getElementById('sumReport').textContent = report.toLocaleString();
+  document.getElementById('sumPaid').textContent = unpaidHn.toLocaleString();
+
+  document.getElementById('sumReceivePct').textContent =
+    order > 0 ? `${(receive/order*100).toFixed(1)}% ของรายการสั่ง` : '-';
+  document.getElementById('sumReportPct').textContent =
+    order > 0 ? `${(report/order*100).toFixed(1)}% ของรายการสั่ง` : '-';
+  document.getElementById('sumPaidPct').textContent =
+    data.length > 0 ? `${(unpaidHn/data.length*100).toFixed(1)}% จาก ${data.length} HN` : '-';
+}
+
+// ====== Export ======
+function exportCsv() {
+  if (!filteredData || filteredData.length === 0) {
+    showToast('err', 'ไม่มีข้อมูลให้ Export');
+    return;
+  }
+  const headers = ['HN','ชื่อ-สกุล','ประเภท','OPD','IPD','จำนวนสั่งทั้งหมด','จำนวนรับ','จำนวนรายงานผล','สิทธิการรักษา','สถานะการชำระเงิน'];
+  const lines = [headers.join(',')];
+  filteredData.forEach(r => {
+    const order = Number(r.cc_order || 0);
+    const total = Number(r.cc_total || order);
+    const paid = Number(r.cc_paid || 0);
+    const opd = Number(r.cc_opd || 0);
+    const ipd = Number(r.cc_ipd || 0);
+    const edc = Number(r.cc_edc || 0);
+    const rcpt = Number(r.cc_rcpt || 0);
+    let payStatus;
+    if (edc > 0) payStatus = `รูด EDC แล้ว (${edc}/${total})`;
+    else if (total === 0) payStatus = '-';
+    else if (rcpt > 0 || paid >= total) payStatus = `ชำระแล้ว (${Math.max(rcpt, paid)}/${total})`;
+    else if (paid > 0) payStatus = `ชำระบางส่วน (${paid}/${total})`;
+    else if (isEntitlementDebt(r.pttype_name)) payStatus = `ลูกหนี้สิทธิ (${total})`;
+    else payStatus = `ยังไม่ชำระ (0/${total})`;
+
+    let deptLabel;
+    if (opd > 0 && ipd > 0) deptLabel = 'OPD+IPD';
+    else if (opd > 0) deptLabel = 'OPD';
+    else if (ipd > 0) deptLabel = 'IPD';
+    else deptLabel = '-';
+
+    const cols = [
+      r.hn || '',
+      r.ptname || '',
+      deptLabel,
+      opd,
+      ipd,
+      order,
+      r.cc_receive || 0,
+      r.cc_report || 0,
+      r.pttype_name || '',
+      payStatus
+    ].map(v => {
+      const s = String(v);
+      return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g,'""')}"` : s;
+    });
+    lines.push(cols.join(','));
+  });
+
+  const bom = '﻿';
+  const blob = new Blob([bom + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `lab-status-${todayStr()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('ok', `Export ${filteredData.length} แถว`);
+}
+
+// ====== Advanced ======
+function toggleAdvanced() {
+  document.getElementById('advancedBox').classList.toggle('open');
+}
+function resetSql() {
+  document.getElementById('sqlSource').value = DEFAULT_SQL;
+  showToast('info', 'รีเซ็ต SQL แล้ว');
+}
+function clearCustomOrders() {
+  document.getElementById('customOrders').value = '';
+  showToast('info', 'ล้าง Custom Order Numbers');
+}
+function loadSampleOrders() {
+  document.getElementById('customOrders').value = SAMPLE_ORDERS;
+  showToast('info', `โหลดตัวอย่าง ${SAMPLE_ORDERS.split(',').length} รายการ`);
+}
+
+// ====== Sample order list (from spec) ======
+const SAMPLE_ORDERS = `10012927,10012386,10012394,10012519,10012570,10012410,10012342,10012344,10012324,10012325,10012382,10012341,10012679,10012384,10012822,10012332,10012316,10012317,10012318,10012319,10012320,10012321,10012322,10012336,10012333,10012337,10012331,10012374,10012375,10012396,10012347,10012348,10012349,10012350,10012351,10012353,10012354,10012356,10012357,10012358,10012362,10012364,10012367,10012369,10012376,10012371,10012372,10012373,10012335,10012379,10012383,10012392,10012393,10012385,10012390,10012391,10012406,10012412,10012420,10012421,10012425,10012431,10012451,10012395,10012407,10012360,10012435,10012440,10012397,10012398,10012403,10012405,10012429,10012430,10012432,10012361,10012399,10012400,10012401,10012404,10012408,10012355,10012413,10012416,10012417,10012418,10012419,10012422,10012423,10012424,10012428,10012434,10012439,10012363,10012452,10012460,10012461,10012465,10012409,10012414,10012415,10012365,10012370,10012326,10012327,10012330,10012427,10012475,10012437,10012462,10012442,10012443,10012445,10012464,10012448,10012450,10012456,10012457,10012458,10012467,10012468,10012469,10012471,10012474,10012477,10012476,10012479,10012489,10012518,10012483,10012481,10012482,10012484,10012511,10012504,10012486,10012523,10012487,10012488,10012492,10012493,10012498,10012499,10012505,10012506,10012507,10012501,10012490,10012491,10012495,10012496,10012497,10012530,10012494,10012500,10012502,10012514,10012531,10012516,10012529,10012532,10012538,10012503,10012508,10012525,10012526,10012509,10012527,10012510,10012513,10012512,10012515,10012517,10012520,10012521,10012522,10012573,10012455,10012534,10012535,10012539,10012540,10012542,10012366,10012544,10012546,10012554,10012545,10012556,10012334,10012550,10012551,10012552,10012378,10012553,10012381,10012557,10012388,10012340,10012558,10012352,10012463,10012559,10012411,10012528,10012561,10012562,10012563,10012564,10012565,10012566,10012478,10012567,10012576,10012598,10012611,10012612,10012613,10012614,10012569,10012568,10012473,10012571,10012583,10012547,10012549,10012572,10012578,10012574,10012575,10012594,10012543,10012536,10012537,10012580,10012433,10012585,10012588,10012616,10012622,10012589,10012590,10012593,10012595,10012470,10012596,10012601,10012599,10012615,10012485,10012345,10012629,10012603,10012618,10012604,10012605,10012607,10012608,10012610,10012609,10012647,10012625,10012626,10012628,10012635,10012426,10012636,10012368,10012638,10012640,10012723,10012642,10012359,10012644,10012657,10012641,10012645,10012646,10012600,10012648,10012658,10012654,10012655,10012656,10012533,10012661,10012665,10012724,10012617,10012591,10012592,10012667,10012666,10012377,10012693,10012387,10012746,10012669,10012668,10012785,10012728,10012670,10012672,10012673,10012671,10012674,10012675,10012678,10012680,10012681,10012683,10012738,10012684,10012686,10012687,10012685,10012380,10012707,10012708,10012709,10012722,10012664,10012584,10012630,10012790,10012689,10012660,10012343,10012441,10012692,10012694,10012696,10012582,10012438,10012555,10012704,10012480,10012339,10012631,10012721,10012346,10012700,10012706,10012702,10012824,10012766,10012710,10012730,10012712,10012732,10012713,10012449,10012716,10012717,10012733,10012734,10012705,10012718,10012719,10012720,10012338,10012726,10012727,10012729,10012795,10012736,10012767,10012697,10012763,10012735,10012690,10012764,10012691,10012742,10012741,10012743,10012749,10012750,10012773,10012663,10012747,10012754,10012753,10012755,10012632,10012695,10012756,10012662,10012799,10012760,10012759,10012765,10012768,10012771,10012770,10012769,10012836,10012788,10012772,10012775,10012776,10012777,10012779,10012780,10012781,10012783,10012782,10012541,10012786,10012787,10012792,10012794,10012797,10012802,10012806,10012861,10012868,10012703,10012789,10012793,10012819,10012796,10012389,10012810,10012402,10012798,10012758,10012800,10012801,10012744,10012807,10012805,10012808,10012809,10012597,10012774,10012815,10012577,10012813,10012814,10012436,10012820,10012821,10012633,10012581,10012579,10012803,10012825,10012811,10012827,10012843,10012826,10012828,10012829,10012830,10012857,10012831,10012832,10012659,10012833,10012834,10012835,10012878,10012838,10012896,10012643,10012895,10012839,10012837,10012840,10012812,10012844,10012845,10012841,10012846,10012847,10012778,10012851,10012852,10012853,10012856,10012858,10012699,10012871,10012881,10012883,10012862,10012863,10012864,10012865,10012866,10012737,10012867,10012823,10012761,10012869,10012910,10012873,10012874,10012876,10012701,10012882,10012884,10012885,10012886,10012887,10012804,10012818,10012817,10012740,10012889,10012890,10012891,10012892,10012751,10012752,10012893,10012872,10012894,10012904,10012898,10012900,10012901,10012524,10012902,10012903,10012909,10012905,10012931,10012913,10012911,10012914,10012916,10012915,10012918,10012917,10012920,10012922,10012939,10012897,10012924,10012925,10012926,10012929,10012930,10012932,10012983,10012935,10012977,10012990,10012936,10012908,10012907,10012942,10012949,10012950,10012944,10012945,10012762,10012947,10012948,10012953,10012958,10012937,10012959,10012961,10012964,10012965,10012966,10012978,10012981,10012980,10012982,10012963,10012968,10012969,10012970,10012973,10012974,10012933,10012975,10012976,10012941,10012979,10013006,10012985,10012988,10012989,10012993,10012994,10012991,10012992,10012995,10012946,10012999,10013000,10013001,10012986,10012987,10012928,10012955,10012956,10013003,10013008,10013009,10013010,10013004,10013007,10013012,10013011,10012962,10013016,10013024,10013014,10013017,10013019,10013020,10013028,10013015,10013030,10012997,10012971,10012972,10012967,10013027,10013031,10013035,10012952,10013033,10013036,10013037,10013034,10013039,10012619,10012620,10012621,10013041,10013042,10013055,10013044,10013045,10013046,10013056,10013058,10013072,10013048,10013051,10013052,10013054,10013013,10013038,10013040,10012586,10012688,10012587,10013059,10013067,10013060,10013061,10013062,10012998,10013063,10013064,10013065,10013066,10013068,10013049,10013070,10013071,10013073`;
+
+// ====== Init ======
+(function init() {
+  // Default date = today
+  const d = todayStr();
+  document.getElementById('filterStart').value = d;
+  document.getElementById('filterEnd').value = d;
+
+  // Load SQL into editor
+  document.getElementById('sqlSource').value = DEFAULT_SQL;
+
+  // Restore auto-refresh preference
+  const savedAuto = getCookie(AUTO_COOKIE);
+  if (savedAuto !== null && savedAuto !== '') {
+    const sel = document.getElementById('autoRefresh');
+    if ([...sel.options].some(o => o.value === savedAuto)) sel.value = savedAuto;
+  }
+
+  // Auto-load session from URL or cookie
+  const urlSid = new URLSearchParams(location.search).get(URL_PARAM);
+  const cookieSid = getCookie(SESSION_COOKIE);
+  const sid = urlSid || cookieSid;
+  if (sid) {
+    document.getElementById('sessionId').value = sid;
+    if (urlSid) {
+      const u = new URL(location.href);
+      u.searchParams.delete(URL_PARAM);
+      history.replaceState({}, '', u.toString());
+    }
+    handleConnect();
+  } else {
+    // No session yet - prompt user to set it via settings modal
+    setTimeout(openSettings, 200);
+  }
+})();
+</script>
+
+</body>
+</html>
